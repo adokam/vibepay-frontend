@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# VibePay — Frontend
 
-## Getting Started
+Full Next.js (App Router) + Tailwind frontend for VibePay, wired to the
+`vibepay-backend` API. Installable as a PWA.
 
-First, run the development server:
+## Setup
+
+```bash
+npx create-next-app@latest vibepay --tailwind --app --src-dir=false
+cd vibepay
+```
+Copy every file from this zip into that project (overwrite what conflicts —
+see the note on file extensions below if you hit duplicates).
+
+```bash
+npm install lucide-react next-pwa
+cp .env.example .env.local
+```
+Set `NEXT_PUBLIC_API_URL` in `.env.local` to wherever `vibepay-backend` is
+running (`http://localhost:4000/api/v1` locally, or your Render URL + `/api/v1`
+in production).
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## A note on file extensions
+This project is plain JavaScript (`.jsx`/`.js`). If your `create-next-app`
+scaffold used TypeScript, you'll have duplicate files (e.g. `page.tsx` next
+to this zip's `page.jsx`) — delete the `.tsx`/`.ts` ones so there's only one
+per route, or Next.js won't know which to use.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## What's wired to the real backend
+- **Auth**: signup → SMS OTP → session, login (with automatic redirect to
+  finish OTP verification if a phone isn't verified yet), forgot/reset
+  password, automatic access-token refresh (session survives past the
+  15-minute token lifetime without forcing a re-login).
+- **KYC**: `components/kyc/KycModal.jsx` — submits BVN/NIN, Monnify verifies
+  instantly (no manual review, no admin queue). Opens automatically once per
+  session for unverified users, and automatically whenever any page hits the
+  backend's `403 KYC_REQUIRED` response.
+- **Dashboard, Wallet, Services, Referral, Merchant, Profile** — all real
+  data, no more mock arrays.
+- **Public payment links** (`/pay/[code]`) — the page a merchant's customer
+  actually lands on when paying via a generated link.
+- **Notifications** — real bell icon + dropdown, backed by the backend's
+  notifications endpoints, polls for unread count.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## PWA (installable on phones)
+Manifest + icons are already in `public/`. After `npm install next-pwa`,
+`npm run build && npm start` will generate the service worker automatically.
+In dev (`npm run dev`) the service worker is disabled on purpose — this is
+normal and avoids stale-cache confusion while you're iterating.
 
-## Learn More
+## Before you launch
+- Fill in the bracketed placeholders in `app/terms`, `app/privacy`, and
+  `app/support` (business name, support email/phone/hours) and have a lawyer
+  review the legal pages.
+- Swap the Unsplash placeholder images (login/signup backgrounds) for your
+  own.
+- See `PROJECT.md` → "Known gaps / next steps" for a few small things
+  (bank-code lookup, real payment-link checkout) still using simplified
+  stand-ins that match the backend's current stub state.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Colors & style
+Deep green `#008751`, accent orange-gold `#FF9F1C`, dark `#0A1428`, light
+`#F8F9FA`. Lucide icons only — no emoji anywhere in the product.
